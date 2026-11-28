@@ -230,6 +230,29 @@ chmod +x .githooks/pre-commit.local
 
 ---
 
+### 场景 6：配合 AI Coding Agent 使用（Skill 与 `AGENTS.md`）
+
+仓库同时提供可直接喂给 AI 编码助手的规范块与标准 Agent Skill：
+
+1. **写入项目级 AI 指令（`AGENTS.md` / `CLAUDE.md`）**：
+   - 安装时传 `--with-agents`（或 `--agents-file CLAUDE.md`），脚本会用 `<!-- git-conventions:start/end -->` 托管块写入规范与第 5 节 `AI Agent Guidelines`（明确禁止 `--no-verify`、禁止 AI trailer、要求修复失败根因后重新暂存提交）。
+   - 后续执行 `--update` 时会自动同步更新该托管块，不影响文档其余内容。
+
+2. **作为 Agent Skill 安装到编码助手**：
+
+   ```bash
+   npx skills add shenghuo2/git-conventions
+   ```
+
+   Skill 源文件位于 [`skills/git-conventions/SKILL.md`](skills/git-conventions/SKILL.md)，支持直接对 Agent 下达如下指令：
+
+   ```text
+   使用 git-conventions skill 为当前仓库接入本地 Git 规范与强校验钩子，并按项目技术栈调整 .githooks/config.json。
+   升级当前仓库的 .githooks 受管脚本并运行 --doctor 检查。
+   ```
+
+---
+
 ## 安装与前提条件（Install）
 
 ### 环境要求
@@ -286,4 +309,4 @@ git clone https://github.com/shenghuo2/git-conventions.git /path/to/git-conventi
 
 ## 许可证（License）
 
-本仓库暂未附带 `LICENSE` 文件；内部复用或对外发布前请按实际需要补充授权协议。
+MIT — 详见 [`LICENSE`](LICENSE)。

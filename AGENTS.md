@@ -3,8 +3,18 @@
 ## Structure
 - `template/AGENTS.git-conventions.md`: reusable Markdown conventions snippet for target repositories.
 - `template/.githooks/`: versioned `commit-msg`, `pre-commit`, `config.json`, and `pre-commit.local.example`.
+- `skills/git-conventions/SKILL.md`: reusable Agent Skill for installing, customizing, upgrading, and complying with these conventions.
 - `scripts/install.py`: installer, updater, and `--doctor` CLI (Python 3.10+ stdlib only; never touches `--global` git config).
 - `tests/`: unit and integration tests (`python3 -m unittest discover -s tests -v`).
+
+## Engineering Invariants (For AI Agents & Maintainers)
+- **Zero third-party dependencies**: keep `scripts/install.py`, `template/.githooks/commit-msg`, and `template/.githooks/pre-commit` compatible with Python 3.10+ standard library only (`from __future__ import annotations`).
+- **Strictly local git config**: never run or emit `git config --global`; always use `--local`.
+- **Inspect staged blobs only**: `pre-commit` must read `git show :<path>`, `git diff --cached`, and `git cat-file -s :<path>`, never unstaged working-tree files.
+- **Redact secrets**: never print raw secret strings in `pre-commit` errors or logs.
+- **Managed version parity**: keep `# git-conventions-managed: version=X.Y.Z` consistent across `template/.githooks/commit-msg` and `template/.githooks/pre-commit`.
+- **Safe test fixtures**: in `tests/`, build fake secret tokens and merge conflict markers via string concatenation so self-dogfooding hooks pass cleanly.
+- **Sync checklist**: keep the `<!-- git-conventions:start/end -->` block below verbatim with `template/AGENTS.git-conventions.md`; update `README.md`, `CONTRIBUTING.md`, `skills/git-conventions/SKILL.md`, and `tests/` whenever CLI flags or config schemas change; run `python3 -m unittest discover -s tests -v` before committing.
 
 ## Self-dogfooding
 This repository enforces `template/.githooks` locally via `git config --local core.hooksPath template/.githooks`.
@@ -12,7 +22,7 @@ This repository enforces `template/.githooks` locally via `git config --local co
 <!-- git-conventions:start -->
 ## Git Commit Conventions
 
-Follow these rules strictly for every commit (never bypass git hooks with `--no-verify`):
+Follow these rules strictly for every commit (never bypass git hooks with `--no-verify` or `-n`, and never unset or override `core.hooksPath`):
 
 ### 1. Commit Message Format
 - **Format**: `<type>(<scope>): <中文简述>` (`scope` is optional; append `!` before `:` for breaking changes; `Merge ` and `Revert ` headers are exempt).
@@ -62,4 +72,11 @@ git config --local core.hooksPath .githooks
 - `.githooks/commit-msg`: rejects `Co-Authored-By:` and AI-attribution trailers, enforces `^(feat|fix|docs|style|refactor|perf|test|build|ci|chore)(\([a-z0-9_/-]+\))?!?: .+$` (exempting `Merge ` and `Revert `), and requires Chinese characters (`[\u4e00-\u9fff]`) in the subject description.
 - `.githooks/pre-commit`: blocks forbidden paths, `*_SUMMARY.md`, oversized files, merge conflict markers, and plaintext secrets; enforces English inline code comments on staged added/modified lines; validates staged blobs with project toolchains (`python`, `ruff`, `gofmt`, `bash -n`, `json`) and optional `.githooks/pre-commit.local` / `custom_commands`.
 - `.githooks/config.json`: declarative project configuration for customizing scopes, ignored paths, file-size limits, comment rules, and custom checks.
+
+### 5. AI Agent Guidelines
+- **Never bypass**: Do not pass `--no-verify` / `-n` to `git commit`, and do not unset or redirect `core.hooksPath`.
+- **Fix root causes on hook failure**: If `pre-commit` or `commit-msg` rejects a commit, fix the underlying issue (message format, forbidden path, secret, Chinese inline comment, or formatter/syntax error), re-stage the updated files, and retry `git commit`.
+- **No AI attribution or report clutter**: Never add `Co-Authored-By:`, `Generated-By:`, or `AI-Assisted-By:` trailers, never stage unrelated working-tree changes, and never create or stage `*_SUMMARY.md` files.
+- **Handle false-positive secrets safely**: For legitimate test fixtures or examples, prefer obvious placeholders (`example`, `sample`, `your_...`) or mark only that specific line with `githooks:allow-secret` instead of disabling `secrets.enabled`.
+- **Customize via config, not managed hooks**: Put project-specific overrides in `.githooks/config.json` (preferring additive `extra_forbidden_*`, `allow_paths`, `ignore_paths`) or `.githooks/pre-commit.local` instead of editing managed hook scripts directly.
 <!-- git-conventions:end -->

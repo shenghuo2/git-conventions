@@ -1,6 +1,6 @@
 ## Git Commit Conventions
 
-Follow these rules strictly for every commit (never bypass git hooks with `--no-verify`):
+Follow these rules strictly for every commit (never bypass git hooks with `--no-verify` or `-n`, and never unset or override `core.hooksPath`):
 
 ### 1. Commit Message Format
 - **Format**: `<type>(<scope>): <中文简述>` (`scope` is optional; append `!` before `:` for breaking changes; `Merge ` and `Revert ` headers are exempt).
@@ -50,3 +50,10 @@ git config --local core.hooksPath .githooks
 - `.githooks/commit-msg`: rejects `Co-Authored-By:` and AI-attribution trailers, enforces `^(feat|fix|docs|style|refactor|perf|test|build|ci|chore)(\([a-z0-9_/-]+\))?!?: .+$` (exempting `Merge ` and `Revert `), and requires Chinese characters (`[\u4e00-\u9fff]`) in the subject description.
 - `.githooks/pre-commit`: blocks forbidden paths, `*_SUMMARY.md`, oversized files, merge conflict markers, and plaintext secrets; enforces English inline code comments on staged added/modified lines; validates staged blobs with project toolchains (`python`, `ruff`, `gofmt`, `bash -n`, `json`) and optional `.githooks/pre-commit.local` / `custom_commands`.
 - `.githooks/config.json`: declarative project configuration for customizing scopes, ignored paths, file-size limits, comment rules, and custom checks.
+
+### 5. AI Agent Guidelines
+- **Never bypass**: Do not pass `--no-verify` / `-n` to `git commit`, and do not unset or redirect `core.hooksPath`.
+- **Fix root causes on hook failure**: If `pre-commit` or `commit-msg` rejects a commit, fix the underlying issue (message format, forbidden path, secret, Chinese inline comment, or formatter/syntax error), re-stage the updated files, and retry `git commit`.
+- **No AI attribution or report clutter**: Never add `Co-Authored-By:`, `Generated-By:`, or `AI-Assisted-By:` trailers, never stage unrelated working-tree changes, and never create or stage `*_SUMMARY.md` files.
+- **Handle false-positive secrets safely**: For legitimate test fixtures or examples, prefer obvious placeholders (`example`, `sample`, `your_...`) or mark only that specific line with `githooks:allow-secret` instead of disabling `secrets.enabled`.
+- **Customize via config, not managed hooks**: Put project-specific overrides in `.githooks/config.json` (preferring additive `extra_forbidden_*`, `allow_paths`, `ignore_paths`) or `.githooks/pre-commit.local` instead of editing managed hook scripts directly.
